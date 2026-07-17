@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ldxy.dao.EmployeeDao">
+
+    <select id="selectEmployeesByProperties" resultType="com.ldxy.vo.EmployeeVo">
+        select e.*, d.name as departmentName
+        from tb_employee e
+        left join tb_department d on d.pid = e.pid
+        <where>
+            <if test="id != null and id != ''">
+                and e.id = #{id}
+            </if>
+            <if test="ename != null and ename != ''">
+                and e.ename like concat('%', #{ename}, '%')
+            </if>
+            <if test="sex != null and sex != ''">
+                and e.sex = #{sex}
+            </if>
+            <if test="phone != null and phone != ''">
+                and e.phone = #{phone}
+            </if>
+        </where>
+        order by e.id
+    </select>
+
+    <select id="selectEmployeesByPage" resultType="com.ldxy.vo.EmployeeVo">
+        select e.*, d.name as departmentName
+        from tb_employee e
+        left join tb_department d on d.pid = e.pid
+        <where>
+            <if test="employee.id != null and employee.id != ''">
+                and e.id = #{employee.id}
+            </if>
+            <if test="employee.ename != null and employee.ename != ''">
+                and e.ename like concat('%', #{employee.ename}, '%')
+            </if>
+            <if test="employee.sex != null and employee.sex != ''">
+                and e.sex = #{employee.sex}
+            </if>
+            <if test="employee.phone != null and employee.phone != ''">
+                and e.phone = #{employee.phone}
+            </if>
+        </where>
+        order by e.id
+    </select>
+
+    <insert id="insertEmployee">
+        insert into tb_employee(id, ename, age, sex, phone, email, birthday, salary, photo, pid, onduty)
+        values(#{id}, #{ename}, #{age}, #{sex}, #{phone}, #{email}, #{birthday}, #{salary}, #{photo}, #{pid}, #{onduty})
+    </insert>
+
+    <insert id="insertEmployees">
+        insert into tb_employee(id, ename, age, sex, phone, email, birthday, salary, photo, pid, onduty) values
+        <foreach collection="list" item="emp" separator=",">
+            (#{emp.id}, #{emp.ename}, #{emp.age}, #{emp.sex}, #{emp.phone}, #{emp.email},
+             #{emp.birthday}, #{emp.salary}, #{emp.photo}, #{emp.pid}, #{emp.onduty})
+        </foreach>
+    </insert>
+
+    <update id="updateEmployee">
+        update tb_employee
+        set ename     = #{ename},
+            age       = #{age},
+            sex       = #{sex},
+            phone     = #{phone},
+            email     = #{email},
+            birthday  = #{birthday},
+            salary    = #{salary},
+            photo     = #{photo},
+            pid       = #{pid},
+            onduty    = #{onduty}
+        where id = #{id}
+    </update>
+
+    <select id="countEmployeesByDepartment" resultType="java.util.HashMap">
+        select d.name as departmentName, count(e.id) as employeeCount
+        from tb_department d
+        left join tb_employee e on d.pid = e.pid
+        group by d.pid, d.name
+    </select>
+
+</mapper>

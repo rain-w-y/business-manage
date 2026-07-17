@@ -1,0 +1,34 @@
+#服务器属性
+server:
+  servlet:
+    context-path: /api
+  tomcat:
+    connection-timeout: 5000
+
+#mybatis属性配置
+mybatis:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.ldxy.vo
+
+#    mybatis-plus属性
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 日志打印
+    map-underscore-to-camel-case: true  # 下划线转驼峰
+  global-config:
+    db-config:
+      table-prefix: tb_
+  type-aliases-package: com.ldxy.vo
+
+#作者版权信息
+app:
+  name: BusinessApp
+  version: 1.0
+  author: zhangsan,lisi
+
+#环境激活声明
+spring:
+  profiles:
+    active: dev

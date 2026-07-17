@@ -1,0 +1,36 @@
+#服务器属性
+server:
+  port: 8081
+#数据源属性配置
+spring:
+  datasource:
+    password: ${upassword}
+    username: root
+    url: jdbc:mysql://localhost:3306/business
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.alibaba.druid.pool.DruidDataSource
+    # Druid 连接池配置
+    druid:
+      initial-size: 20    # 启动时创建20个连接[citation:1]
+      min-idle: 20        # 保持20个热连接
+      max-active: 200     # 最大200个连接（应对峰值）
+      max-wait: 800       # 800ms超时（必须配置，防止无限等待）
+      #Druid连接池监控页
+      stat-view-servlet:
+        url-pattern: "/druid/*"
+        login-username: admin
+        login-password: 123
+        enabled: true
+#文件上传服务属性配置
+file:
+  upload:
+    allowed-types:
+      - .jpg
+      - .png
+    max-file-size: 30     # 生产环境放大限制
+    save-path: e:/uploads/photo
+
+#日志属性
+logging:
+  level:
+    root: warn

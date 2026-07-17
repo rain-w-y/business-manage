@@ -1,0 +1,850 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1000, initial-scale=1.0">
+    <title>模型管理</title>
+    <!-- Import Vue 3 -->
+    <script src="//unpkg.com/vue@3"></script>
+    <!-- Import style -->
+    <link rel="stylesheet" href="//unpkg.com/element-plus/dist/index.css" />
+    <link rel="stylesheet" href="//unpkg.com/element-plus/theme-chalk/display.css" />
+    <!-- Import component library -->
+    <script src="//unpkg.com/@element-plus/icons-vue"></script>
+    <script src="//unpkg.com/element-plus"></script>
+    <script src="https://cdn.bootcss.com/axios/0.18.0/axios.min.js"></script>
+
+    <!--<script src="//unpkg.com/@element-plus/icons-vue/dist/index.js"></script>-->
+    <style>
+        .el-row {
+            margin-bottom: 20px;
+        }
+        .el-row:last-child {
+            margin-bottom: 0;
+        }
+        .el-col {
+            border-radius: 4px;
+        }
+
+        .grid-content {
+            border-radius: 4px;
+            min-height: 36px;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+        <el-tabs tab-position="left" style="height: 1000px;" class="demo-tabs">
+            <el-tab-pane label="员工信息管理">
+                <div style="margin: 10px 0">
+                    职工工号：<el-input v-model="searchData.empid" style="width: 240px" placeholder="职工工号"></el-input>
+                    职工姓名：<el-input v-model="searchData.empname" style="width: 240px" placeholder="职工姓名"></el-input>
+                    <el-button type="primary"  @click="getAll()"><el-icon><Search /></el-icon></el-button>
+                    <el-link style="font-size: 18px; position:absolute;right: 0;margin: 0 10px"><el-icon><Avatar /></el-icon>用户</el-link>
+                </div>
+
+                <div>
+                    <el-divider border-style="dashed" />
+                </div>
+                <div><el-button type="primary" @click="handleCreate()">添加员工</el-button></div>
+                <el-table :data="emplist" border style="width: 100%;alignment: center" >
+                    <el-table-column type="index" label="编号" align="center" width="80px"></el-table-column>
+                    <el-table-column prop="id" label="工号" align="center"></el-table-column>
+                    <el-table-column prop="ename" label="姓名" align="center" ></el-table-column>
+                    <el-table-column prop="age" label="年龄" align="center"  width="80px"></el-table-column>
+                    <el-table-column prop="sex" label="性别" align="center"  width="80px"></el-table-column>
+                    <el-table-column prop="phone" label="电话" align="center"></el-table-column>
+                    <el-table-column prop="email" label="邮箱" align="center" width="200px"></el-table-column>
+                    <el-table-column prop="birthday" label="生日" align="center"></el-table-column>
+                    <el-table-column prop="salary" label="薪水" align="center"></el-table-column>
+                    <el-table-column prop="photo" label="照片" align="center" width="100px" height="120px">
+                        <template #default="scope">
+                            <el-image :src="'/api/img/'+scope.row.photo" class="image" @click="down(scope.row)" width="100px" height="120px"></el-image>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="onduty" label="在岗情况" align="center" width="100px">
+                        <template #default="scope">
+                          <!--  <span>{{scope.row.onduty}}</span>-->
+                            <span v-show="scope.row.onduty">在岗</span>
+                            <span v-show="!scope.row.onduty">不在岗</span>
+                        </template>
+<!--                        <template #default="scope">
+                        <el-tooltip :content="" placement="top">
+                            <el-switch
+                                    v-model="scope.row.onduty"
+                                    style="&#45;&#45;el-switch-on-color: #13ce66; &#45;&#45;el-switch-off-color: #ff4949"
+                                    active-value="1"
+                                    inactive-value="0"
+                                    @change=""
+                            ></el-switch>
+                        </el-tooltip>
+                        </template>-->
+                    </el-table-column>
+                    <el-table-column  label="操作" align="center">
+                        <template #default="scope">
+                        <el-button type="danger" circle size="small" @click="deleteEmployee(scope.row.id)"><el-icon><Delete/></el-icon></el-button>
+                        <el-button type="primary"  circle size="small" @click="updateDate(scope.row)"><el-icon><Edit/></el-icon></el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+                <!--分页组件-->
+                <div class="demo-pagination-block">
+                    <el-pagination
+                            v-model:current-page="pagination.currentPage"
+                            v-model:page-size="pagination.pageSize"
+                            :page-sizes="[5, 10, 15, 20]"
+                            :small="small"
+                            :disabled="disabled"
+                            :background="background"
+                            layout="total, sizes, prev, pager, next, jumper"
+                            :total="pagination.total"
+                            @size-change="handleSizeChange"
+                            @current-change="handleCurrentChange"
+                    />
+                </div>
+            </el-tab-pane>
+            <el-tab-pane label="部门信息管理">
+                <div style="margin: 10px 0">
+                    部门名称：<el-input v-model="deptSearch.name" style="width: 240px" placeholder="部门名称"></el-input>
+                    描述：<el-input v-model="deptSearch.descri" style="width: 240px" placeholder="部门描述"></el-input>
+                    <el-button type="primary" @click="handleDeptSearch()"><el-icon><Search /></el-icon></el-button>
+                    <el-button @click="handleDeptReset()"><el-icon><Refresh /></el-icon>重置</el-button>
+                    <el-link style="font-size: 18px; position:absolute;right: 0;margin: 0 10px"><el-icon><Avatar /></el-icon>用户</el-link>
+                </div>
+                <div><el-divider border-style="dashed" /></div>
+                <div><el-button type="primary" @click="handleDeptCreate()">添加部门</el-button></div>
+                <el-table :data="deptList" border style="width: 100%" v-loading="deptLoading">
+                    <el-table-column type="index" label="序号" align="center" width="80px"></el-table-column>
+                    <el-table-column prop="pid" label="部门ID" align="center" width="180px"></el-table-column>
+                    <el-table-column prop="name" label="部门名称" align="center"></el-table-column>
+                    <el-table-column prop="descri" label="描述" align="center"></el-table-column>
+                    <el-table-column prop="createTime" label="创建时间" align="center" width="180px"></el-table-column>
+                    <el-table-column prop="updateTime" label="更新时间" align="center" width="180px"></el-table-column>
+                    <el-table-column label="操作" align="center" width="180px">
+                        <template #default="scope">
+                            <el-button type="danger" circle size="small" @click="deleteDept(scope.row.pid)"><el-icon><Delete/></el-icon></el-button>
+                            <el-button type="primary" circle size="small" @click="handleDeptUpdate(scope.row)"><el-icon><Edit/></el-icon></el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+                <!--部门分页组件-->
+                <div class="demo-pagination-block" style="margin-top: 20px;">
+                    <el-pagination
+                            v-model:current-page="deptPagination.currentPage"
+                            v-model:page-size="deptPagination.pageSize"
+                            :page-sizes="[5, 10, 15, 20]"
+                            layout="total, sizes, prev, pager, next, jumper"
+                            :total="deptPagination.total"
+                            @size-change="handleDeptSizeChange"
+                            @current-change="handleDeptCurrentChange"
+                    />
+                </div>
+            </el-tab-pane>
+            <el-tab-pane label="个人信息管理">
+                Role
+            </el-tab-pane>
+            <el-tab-pane label="系统管理">
+                Task
+            </el-tab-pane>
+        </el-tabs>
+
+
+    <!--新建员工界面-->
+    <div class="addEmp-form">
+        <el-dialog
+                    v-model="addEmpDialogVisible"
+                    title="新增职工"
+                    width="600"
+                    align-center
+                    @close="handleDialogClose"
+            >
+
+            <el-card style="max-width: 560px" shadow="never">
+
+            <el-form ref="dataAddForm" :model="formData" :rules="rules" label-position="right"
+                     label-width="100px">
+
+                <el-row>
+                    <el-col :span="12">
+
+                        <el-form-item label="职工编号" prop="id">
+
+                            <el-input v-model="formData.id" />
+
+                        </el-form-item>
+                        <span style="color: red">{{empValidMessage.id}}</span>
+                    </el-col>
+
+                    <el-col :span="12">
+
+                        <el-form-item label="职工姓名" prop="name">
+
+                            <el-input v-model="formData.ename"/>
+
+                        </el-form-item>
+                        <span  style="color: red">{{empValidMessage.ename}}</span>
+                    </el-col>
+
+                </el-row>
+                <el-row>
+                    <el-col :span="12">
+
+                        <el-form-item label="出生年月" prop="birthday">
+
+                            <el-input v-model="formData.birthday" type="date"/>
+
+                        </el-form-item>
+                        <span  style="color: red">{{empValidMessage.birthday}}</span>
+                    </el-col>
+
+                    <el-col :span="12">
+·
+                        <el-form-item label="职工年龄" prop="age">
+
+                            <el-input v-model="formData.age" type="number"/>
+
+                        </el-form-item>
+                        <span  style="color: red">{{empValidMessage.age}}</span>
+                    </el-col>
+
+                </el-row>
+
+                <el-row>
+
+                    <el-col :span="12">
+
+                        <el-form-item label="职工电话" prop="phone">
+
+                            <el-input v-model="formData.phone"/>
+
+                        </el-form-item>
+                        <span  style="color: red">{{empValidMessage.phone}}</span>
+                    </el-col>
+                    <el-col :span="12">
+
+                        <el-form-item label="职工邮箱" prop="email">
+
+                            <el-input v-model="formData.email"/>
+
+                        </el-form-item>
+                        <span  style="color: red">{{empValidMessage.email}}</span>
+                    </el-col>
+                </el-row>
+                <el-row>
+                    <el-col :span="12">
+
+                        <el-form-item label="职工性别" prop="sex">
+
+                            <el-select v-model="formData.sex" placeholder="请选择">
+                                <el-option
+                                        v-for="item in options"
+                                        :label="item.label"
+                                        :value="item.value">
+                                </el-option>
+                            </el-select>
+                        </el-form-item>
+                    </el-col>
+
+                    <el-col :span="12">
+
+                        <el-form-item label="职工薪水" prop="salary">
+
+                            <el-input v-model="formData.salary" type="number"/>
+
+                        </el-form-item>
+
+                    </el-col>
+                </el-row>
+                <el-row>
+
+                    <el-col :span="12">
+                        <el-form-item label="职工照片" prop="photo">
+                            <el-upload
+                                    class="upload-demo"
+                                    list-type="picture-card"
+                                    action=""
+                                    :limit="1"
+                                    v-model="formData.photo"
+                                    :on-change="fileupload"
+                                    :on-preview="handlePictureCardPreview"
+                            >
+                                <el-button size="small" type="primary">点击上传</el-button>
+
+                            </el-upload>
+                        </el-form-item>
+                    </el-col>
+                    <el-col :span="12">
+                        <el-form-item label="在职情况" prop="onduty">
+                            <el-tooltip :content="'Switch value: ' + value" placement="top">
+                                <el-switch
+                                        v-model="formData.onduty"
+                                        style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949"
+                                        active-value="1"
+                                        inactive-value="0"
+                                />
+                            </el-tooltip>
+                        </el-form-item>
+                    </el-col>
+                </el-row>
+            </el-form>
+
+
+            <div slot="footer" class="dialog-footer">
+
+                <el-button @click="cancel()">取消</el-button>
+
+                <el-button type="primary" @click="saveEmp()">确定</el-button>
+
+            </div>
+            </el-card>
+
+        </el-dialog>
+
+        <el-dialog v-model="dialogVisible" title="图片预览" width="500">
+            <img style="width: 100%;height: 100%" :src="dialogImageUrl" alt="" />
+        </el-dialog>
+
+    </div>
+    <!--修改员工界面-->
+    <div class="updateEmp-form">
+        <el-dialog
+                v-model="updateEmpDialogVisible"
+                title="修改职工"
+                width="600"
+                align-center
+                @close="handleDialogClose"
+        >
+
+            <el-card style="max-width: 560px" shadow="never">
+
+                <el-form ref="dataUpdateForm" :model="formData" :rules="rules" label-position="right"
+                         label-width="100px">
+
+                    <el-row>
+                        <el-col :span="12">
+
+                            <el-form-item label="职工编号" prop="id">
+
+                                <el-input v-model="formData.id" />
+
+                            </el-form-item>
+                            <span style="color: red">{{empValidMessage.id}}</span>
+                        </el-col>
+
+                        <el-col :span="12">
+
+                            <el-form-item label="职工姓名" prop="name">
+
+                                <el-input v-model="formData.ename"/>
+
+                            </el-form-item>
+                            <span  style="color: red">{{empValidMessage.ename}}</span>
+                        </el-col>
+
+                    </el-row>
+                    <el-row>
+                        <el-col :span="12">
+
+                            <el-form-item label="出生年月" prop="birthday">
+
+                                <el-input v-model="formData.birthday" type="date"/>
+
+                            </el-form-item>
+                            <span  style="color: red">{{empValidMessage.birthday}}</span>
+                        </el-col>
+
+                        <el-col :span="12">
+
+                            <el-form-item label="职工年龄" prop="age">
+
+                                <el-input v-model="formData.age" type="number"/>
+
+                            </el-form-item>
+                            <span  style="color: red">{{empValidMessage.age}}</span>
+                        </el-col>
+
+                    </el-row>
+
+                    <el-row>
+
+                        <el-col :span="12">
+
+                            <el-form-item label="职工电话" prop="phone">
+
+                                <el-input v-model="formData.phone"/>
+
+                            </el-form-item>
+                            <span  style="color: red">{{empValidMessage.phone}}</span>
+                        </el-col>
+                        <el-col :span="12">
+
+                            <el-form-item label="职工邮箱" prop="email">
+
+                                <el-input v-model="formData.email"/>
+
+                            </el-form-item>
+                            <span  style="color: red">{{empValidMessage.email}}</span>
+                        </el-col>
+                    </el-row>
+                    <el-row>
+                        <el-col :span="12">
+
+                            <el-form-item label="职工性别" prop="sex">
+
+                                <el-select v-model="formData.sex" placeholder="请选择">
+                                    <el-option
+                                            v-for="item in options"
+                                            :key="item.value"
+                                            :label="item.label"
+                                            :value="item.value">
+                                    </el-option>
+                                </el-select>
+                            </el-form-item>
+                        </el-col>
+
+                        <el-col :span="12">
+
+                            <el-form-item label="职工薪水" prop="salary">
+
+                                <el-input v-model="formData.salary" type="number"/>
+
+                            </el-form-item>
+
+                        </el-col>
+                    </el-row>
+                    <el-row>
+                        <el-col :span="12">
+                            <el-form-item label="职工照片" prop="photo">
+                                <el-upload
+                                        class="upload-demo"
+                                        list-type="picture-card"
+                                        action="#"
+                                        :limit="1"
+                                        auto-upload="false"
+                                        v-model="formData.photo"
+                                        :before-upload="beforeUpload"
+                                        :on-change="fileupload"
+                                        :on-remove="handleRemove"
+                                        :on-preview="handlePictureCardPreview"
+                                >
+                                    <el-button size="small" type="primary">点击上传</el-button>
+                                </el-upload>
+                            </el-form-item>
+                        </el-col>
+                        <el-col :span="12">
+                            <el-form-item label="在岗情况" prop="onduty">
+                                <el-tooltip :content="'Switch value: ' + formData.onduty" placement="top">
+                                    <el-switch
+                                            v-model="formData.onduty"
+                                            style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949"
+                                            active-value="1"
+                                            inactive-value="0"
+                                    ></el-switch>
+                                </el-tooltip>
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                </el-form>
+
+
+                <div slot="footer" class="dialog-footer">
+
+                    <el-button @click="cancel()">取消</el-button>
+
+                    <el-button type="primary" @click="saveEmp()">确定</el-button>
+
+                </div>
+            </el-card>
+
+        </el-dialog>
+
+        <el-dialog v-model="dialogVisible" title="图片预览" width="500">
+            <img style="width: 100%;height: 100%" :src="dialogImageUrl" alt="" />
+        </el-dialog>
+
+    </div>
+    <!--部门表单弹窗-->
+    <div class="dept-form">
+        <el-dialog v-model="deptDialogVisible" :title="deptDialogTitle" width="600" align-center>
+            <el-card shadow="never">
+                <el-form ref="deptFormRef" :model="deptForm" :rules="deptRules" label-width="100px">
+                    <el-form-item label="部门名称" prop="name">
+                        <el-input v-model="deptForm.name" placeholder="请输入部门名称（中文）"></el-input>
+                    </el-form-item>
+                    <el-form-item label="部门描述" prop="descri">
+                        <el-input v-model="deptForm.descri" type="textarea" :rows="4" placeholder="请输入部门描述"></el-input>
+                    </el-form-item>
+                </el-form>
+                <div class="dialog-footer" style="text-align:right;margin-top:20px">
+                    <el-button @click="deptDialogVisible = false">取消</el-button>
+                    <el-button type="primary" @click="saveDept()">确定</el-button>
+                </div>
+            </el-card>
+        </el-dialog>
+    </div>
+</div>
+
+<script type="module">
+    const App = {
+        data() {
+            return {
+                searchData:{
+                    empid:'',
+                    empname:''
+                },
+                emplist: [],
+                addEmpDialogVisible:false,
+                updateEmpDialogVisible:false,
+                formData: {},//表单数据
+                dialogVisible: false,
+                dialogImageUrl:"",
+                options: [{
+                    value: '男',
+                    label: '男'
+                }, {
+                    value: '女',
+                    label: '女'
+                }],
+                empValidMessage:{
+                    id:"",
+                    name:"",
+                    age:"",
+                    phone:"",
+                    email:"",
+                    birthday:""
+                },
+                pagination: {//分页相关模型数据
+                    currentPage: 1,//当前页码
+                    pageSize: 5,//每页显示的记录数
+                    total: 0,//总记录数
+                    pages: 0
+                },
+                rules: {//校验规则
+                    id: [{required: true, message: '请填写职工编号', trigger: 'blur'}],
+                    name: [{required: true, message: '请填写职工姓名', trigger: 'blur'}],
+                    age: [{required: true, message: '请填写职工年龄', trigger: 'blur'}, {
+                        pattern: "^(1[8,9])|([2-5][0-9])$",
+                        message: '年龄在18-60',
+                        trigger: 'blur'
+                    }],
+                    phone: [{required: true, message: '请填写电话号码', trigger: 'blur'}, {
+                        pattern: "^1[0-9]{10}$",
+                        message: '请输入正确的电话号码',
+                        trigger: 'blur'
+                    }],
+                    email: [{required: true, message: '请填写邮箱信息', trigger: 'blur'}, {
+                        type: "email",
+                        message: '请输入正确的邮箱格式',
+                        trigger: 'blur'
+                    }]
+                },
+                deptSearch: {
+                    name: '',
+                    descri: ''
+                },
+                deptList: [],
+                deptLoading: false,
+                deptPagination: {
+                    currentPage: 1,
+                    pageSize: 10,
+                    total: 0
+                },
+                deptDialogVisible: false,
+                deptDialogTitle: '新增部门',
+                isDeptUpdate: false,
+                deptForm: {},
+                deptRules: {
+                    name: [
+                        { required: true, message: '请输入部门名称', trigger: 'blur' },
+                        { pattern: /^[\u4e00-\u9fa5]+$/, message: '部门名称必须为中文', trigger: 'blur' }
+                    ]
+                },
+
+            };
+        },
+        methods: {
+            getAll() {
+                var params = {
+                    current: this.pagination.currentPage,
+                    size: this.pagination.pageSize
+                };
+                var body = {
+                    id: this.searchData.empid || null,
+                    ename: this.searchData.empname || null
+                };
+                // 过滤空值
+                Object.keys(body).forEach(key => {
+                    if (!body[key]) delete body[key];
+                });
+                axios.post("/api/employee/page", body, { params: params }).then((res) => {
+                    if (res.data.code === 200) {
+                        this.pagination.total = res.data.data.total;
+                        this.pagination.pages = res.data.data.pages;
+                        this.emplist = res.data.data.records;
+                    }
+                }).catch((err) => {
+                    console.log(err);
+                });
+            },
+            cancel() {
+                this.addEmpDialogVisible = false;
+                this.updateEmpDialogVisible = false;
+                this.dialogVisible = false;
+                this.dialogImageUrl = "";
+                this.empValidMessage = {};
+                this.getAll();
+            },
+            handleCreate() {
+                this.addEmpDialogVisible = true;
+                this.resetForm();
+            },
+            resetForm(dataAddForm) {
+                this.formData = {};
+                dataAddForm.resetForm();
+            },
+            saveEmp() {
+                var url = this.updateEmpDialogVisible
+                    ? "/api/employee/update"
+                    : "/api/employee/save";
+                axios({ method: this.updateEmpDialogVisible ? "put" : "post", url: url, data: this.formData }).then(res => {
+                    if (res.data.code === 200) {
+                        this.$message.success(res.data.msg);
+                        this.addEmpDialogVisible = false;
+                        this.updateEmpDialogVisible = false;
+                        this.dialogVisible = false;
+                        this.dialogImageUrl = "";
+                        this.empValidMessage = {};
+                        this.formData = {};
+                        this.getAll();
+                    } else {
+                        this.$message.error(res.data.msg);
+                    }
+                });
+            },
+            handleCurrentChange(currentPage) {
+                this.pagination.currentPage = currentPage;
+                this.getAll();
+            },
+            handleSizeChange() {
+                this.getAll();
+            },
+            updateDate(row) {
+                this.formData = { ...row };
+                this.updateEmpDialogVisible = true;
+            },
+            deleteEmployee(id) {
+                this.$confirm("当前删除操作是否确定继续", "提示", { type: "info" }).then(() => {
+                    axios.delete("/api/employee/delete/" + id).then((res) => {
+                        if (res.data.code === 200) {
+                            this.$message.success(res.data.msg);
+                        } else {
+                            this.$message.error(res.data.msg);
+                        }
+                    }).finally(() => {
+                        this.getAll();
+                    });
+                }).catch(() => {
+                    this.$message.info("取消当前删除操作");
+                });
+            },
+            updateEmployee() {
+                axios.put("/api/employee/update", this.formData).then(res => {
+                    if (res.data.code === 200) {
+                        this.$message.success(res.data.msg);
+                    } else {
+                        this.$message.error(res.data.msg);
+                    }
+                }).finally(() => {
+                    this.updateEmpDialogVisible = false;
+                    this.getAll();
+                });
+            },
+            beforeUpload(file) {
+                const isLt500KB = file.size / 1024 / 1024 < 0.05;
+                if (!isLt500KB) {
+                    this.$message.error('上传的文件大小不能超过 50KB!');
+                    return false;
+                }
+                const allowedTypes = ['image/jpeg', 'image/png'];
+                // 判断文件类型是否在允许的范围内
+                const isAllowed = allowedTypes.includes(file.type);
+                if (!isAllowed) {
+                    this.$message.error('只能上传 JPG/PNG 格式的图片!');
+                    return false;
+                }
+                // 返回布尔值，决定是否继续上传
+                return true;
+            },
+
+
+            fileupload(data){
+                console.log("上传文件");
+                var flag=this.beforeUpload(data.raw);
+                if(flag){
+                    const params = new FormData();
+                    params.append("file", data.raw);
+                    axios.post("/api/file/upload", params).then(res => {
+                        this.formData.photo = data.raw.name;
+                        this.$message.success("上传成功");
+                    }).catch(err => {
+                        this.$message.error("上传失败");
+                        console.error(err);
+                    });
+                }else{
+                    this.$message.error("上传失败");
+                }
+            },
+            handlePictureCardPreview(file) {
+                console.log(file.url);
+                this.dialogVisible = true;
+                this.dialogImageUrl = file.url;
+            },
+            down(row){
+                console.log(row.photo);
+                window.location.href="/downfile/"+row.photo;
+            },
+            // ========== methods 中新增 ==========
+            loadDeptList() {
+                this.deptLoading = true;
+                var params = {
+                    current: this.deptPagination.currentPage,
+                    size: this.deptPagination.pageSize
+                };
+                if (this.deptSearch.name) params.name = this.deptSearch.name;
+                if (this.deptSearch.descri) params.descri = this.deptSearch.descri;
+
+                axios.get("/api/department/page", { params: params }).then(res => {
+                    if (res.data.code === 200) {
+                        this.deptList = res.data.data.records;
+                        this.deptPagination.total = res.data.data.total;
+                    } else {
+                        this.$message.error(res.data.msg || '加载失败');
+                    }
+                }).catch(err => {
+                    console.log(err);
+                    this.$message.error('网络请求失败');
+                }).finally(() => {
+                    this.deptLoading = false;
+                });
+            },
+            handleDeptSearch() {
+                this.deptPagination.currentPage = 1;
+                this.loadDeptList();
+            },
+            handleDeptReset() {
+                this.deptSearch.name = '';
+                this.deptSearch.descri = '';
+                this.deptPagination.currentPage = 1;
+                this.loadDeptList();
+            },
+            handleDeptCreate() {
+                this.deptForm = {};
+                this.isDeptUpdate = false;
+                this.deptDialogTitle = '新增部门';
+                this.deptDialogVisible = true;
+                // 清空表单验证
+                if (this.$refs.deptFormRef) {
+                    this.$refs.deptFormRef.clearValidate();
+                }
+            },
+            handleDeptUpdate(row) {
+                this.deptForm = { ...row };
+                this.isDeptUpdate = true;
+                this.deptDialogTitle = '修改部门';
+                this.deptDialogVisible = true;
+                // 清空表单验证
+                if (this.$refs.deptFormRef) {
+                    this.$refs.deptFormRef.clearValidate();
+                }
+            },
+            saveDept() {
+                this.$refs.deptFormRef.validate(valid => {
+                    if (!valid) return;
+
+                    var url = this.isDeptUpdate
+                        ? "/api/department/update"
+                        : "/api/department/save";
+                    var method = this.isDeptUpdate ? "put" : "post";
+
+                    axios({ method: method, url: url, data: this.deptForm }).then(res => {
+                        if (res.data.code === 200) {
+                            this.$message.success(res.data.msg);
+                            this.deptDialogVisible = false;
+                            this.loadDeptList();
+                        } else {
+                            this.$message.error(res.data.msg);
+                        }
+                    }).catch(err => {
+                        console.log(err);
+                        this.$message.error('网络请求失败');
+                    });
+                });
+            },
+            deleteDept(pid) {
+                this.$confirm("确定删除该部门吗？", "提示", {
+                    type: "warning",
+                    confirmButtonText: '确定',
+                    cancelButtonText: '取消'
+                }).then(() => {
+                    axios.delete("/api/department/delete/" + Number(pid)).then(res => {
+                        if (res.data.code === 200) {
+                            this.$message.success(res.data.msg);
+                            this.loadDeptList();
+                        } else {
+                            this.$message.error(res.data.msg);
+                        }
+                    }).catch(err => {
+                        console.log(err);
+                        this.$message.error('网络请求失败');
+                    });
+                }).catch(() => {
+                    this.$message.info("已取消删除");
+                });
+            },
+            handleDeptSizeChange(val) {
+                this.deptPagination.pageSize = val;
+                this.deptPagination.currentPage = 1;
+                this.loadDeptList();
+            },
+            handleDeptCurrentChange(val) {
+                this.deptPagination.currentPage = val;
+                this.loadDeptList();
+            },
+
+        },
+        watch:{
+             'formData.birthday':function (){
+                 console.log('处理日期');
+                 if(this.formData.birthday){
+                     const birth=new Date(this.formData.birthday);
+                     const today=new Date();
+                     const ageDiff=today-birth;
+                     const ageDate=new Date(ageDiff);
+                     this.formData.age=Math.abs(ageDate.getUTCFullYear()-1970);
+                 }else{
+                     this.formData.age=0;
+                 }
+
+             }
+        }
+        ,
+        created() {
+            this.getAll();
+            this.loadDeptList();
+        }
+    };
+    const app = Vue.createApp(App);
+    app.component('Coin', ElementPlusIconsVue.Coin);
+    app.component('Setting', ElementPlusIconsVue.Setting);
+    app.component('Memo', ElementPlusIconsVue.Memo);
+    app.component('Notebook', ElementPlusIconsVue.Notebook);
+    app.component('Search', ElementPlusIconsVue.Search);
+    app.component('Avatar', ElementPlusIconsVue.Avatar);
+    app.component('Select', ElementPlusIconsVue.Select);
+    app.component('Delete', ElementPlusIconsVue.Delete);
+    app.component('Edit', ElementPlusIconsVue.Edit);
+    app.component('Refresh', ElementPlusIconsVue.Refresh);
+    app.use(ElementPlus);
+    app.mount("#app");
+</script>
+</body>
+</html>

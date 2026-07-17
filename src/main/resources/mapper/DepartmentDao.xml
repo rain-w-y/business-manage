@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ldxy.dao.DepartmentDao">
+
+    <select id="selectDepartmentIdByName" resultType="java.lang.Long">
+        select pid from tb_department where name = #{departmentName} limit 1
+    </select>
+
+    <select id="selectDepartmentsByCondition" resultType="com.ldxy.domain.Department">
+        select * from tb_department
+        <where>
+            <if test="name != null and name != ''">
+                and name like concat('%', #{name}, '%')
+            </if>
+            <if test="descri != null and descri != ''">
+                and descri like concat('%', #{descri}, '%')
+            </if>
+        </where>
+        order by pid
+    </select>
+
+    <insert id="insertDepartments">
+        insert into tb_department(pid, name, descri, create_time, create_by, update_time, update_by) values
+        <foreach collection="list" item="dept" separator=",">
+            (#{dept.pid}, #{dept.name}, #{dept.descri}, #{dept.createTime}, #{dept.createBy}, #{dept.updateTime}, #{dept.updateBy})
+        </foreach>
+    </insert>
+
+    <select id="selectDepartmentsByPids" resultType="com.ldxy.domain.Department">
+        select * from tb_department
+        where pid in
+        <foreach collection="pids" item="pid" open="(" separator="," close=")">
+            #{pid}
+        </foreach>
+        order by pid
+    </select>
+
+</mapper>
